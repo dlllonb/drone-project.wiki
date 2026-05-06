@@ -548,7 +548,35 @@ rather than core scientific analysis.
 
 ---
 
-# 8. Output Organization Architecture
+# 8. Notebook Demonstration Architecture
+
+A Jupyter notebook is included as a post-acquisition scientific walkthrough:
+
+```text
+doc/Polarimeter_Data_Analysis_Demo.ipynb
+```
+
+The notebook is not intended to control the camera, motor, or encoder directly. Hardware operation should remain in the shell-based acquisition scripts.
+
+Instead, the notebook demonstrates how completed data products are interpreted after a run. It assumes the user has already collected data and placed an exposure directory and matching `encoder_data_*.pkl` file in `ground/doc/`.
+
+The notebook walks through:
+
+- locating a completed exposure directory
+- loading FITS products
+- loading encoder `.pkl` data
+- plotting encoder count versus time
+- matching exposure timestamps to encoder counts
+- performing simplified ROI photometry
+- converting encoder counts to folded plate angle
+- fitting a simple harmonic model
+- comparing notebook-generated plots to pipeline-generated plots
+
+This provides a readable scientific demonstration of the analysis logic while keeping operational hardware control in the tested command-line pipeline.
+
+---
+
+# 9. Output Organization Architecture
 
 ## Single-Run Layout
 
@@ -593,7 +621,7 @@ This improves:
 
 ---
 
-# 9. Testing Architecture
+# 10. Testing Architecture
 
 The repository includes both:
 
@@ -630,7 +658,7 @@ These tests validate that the complete hardware/software stack functions correct
 
 ---
 
-# 10. Design Philosophy
+# 11. Design Philosophy
 
 Several architectural choices were made intentionally.
 
