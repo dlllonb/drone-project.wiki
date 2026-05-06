@@ -305,6 +305,305 @@ but does not generate processed outputs.
 
 ---
 
+# Running the Pipeline Manually
+
+Although the recommended workflow is to use:
+
+- `run-end-to-end.sh`
+- `multi-run.sh`
+
+it is also possible to execute each stage of the pipeline manually.
+
+This is primarily useful for:
+
+- debugging
+- subsystem validation
+- development work
+- testing new processing behavior
+- recovering partially completed runs
+
+Manual operation requires the user to coordinate:
+
+- motor control
+- encoder logging
+- camera acquisition
+- processing
+- plotting
+
+individually.
+
+---
+
+# Manual Pipeline Overview
+
+A fully manual observing run generally proceeds as:
+
+```text
+1. Start motor + encoder logger
+2. Start camera acquisition
+3. Stop acquisition manually
+4. Move encoder file into exposure directory
+5. Process raw exposures
+6. Generate plots
+7. Optionally create GIFs
+```
+
+---
+
+# Step 1: Start Motor and Encoder Logging
+
+The motor/encoder subsystem can be started manually using:
+
+```bash
+python3 motor/motor-spin-logger.py
+```
+
+This script:
+
+- enables the motor
+- starts motor rotation
+- records encoder measurements
+- saves timestamped encoder data
+
+During operation, encoder counts should continuously change.
+
+Typical console output:
+
+```text
+Count: 28589
+Count: 28590
+Count: 28591
+```
+
+---
+
+## Stopping the motor logger
+
+Use:
+
+```text
+Ctrl+C
+```
+
+to stop acquisition cleanly.
+
+A successful shutdown should produce an encoder output file similar to:
+
+```text
+encoder_data_YYYYMMDD_HHMMSS.pkl
+```
+
+---
+
+# Step 2: Start Continuous Camera Capture
+
+In a separate terminal:
+
+```bash
+bash readout/continuous-capture.sh
+```
+
+This launches:
+
+```text
+camera/capture-continuous.out
+```
+
+through the higher-level wrapper script.
+
+---
+
+## Camera output behavior
+
+The capture script creates an exposure directory such as:
+
+```text
+exposures-YYYYMMDD-HHMMSS-mmm/
+```
+
+with raw frames written into:
+
+```text
+raw/
+```
+
+Example:
+
+```text
+exposures-.../
+└── raw/
+    ├── exposure-....bin
+    ├── exposure-....bin
+    └── exposure-....bin
+```
+
+---
+
+## Stopping camera acquisition
+
+Use:
+
+```text
+Ctrl+C
+```
+
+A clean shutdown should print:
+
+```text
+Stopping capture...
+Camera closed. Exiting.
+```
+
+---
+
+# Step 3: Move Encoder Data Into the Exposure Folder
+
+The encoder `.pkl` file is usually created in the repository root.
+
+Move it into the corresponding exposure directory:
+
+```bash
+mv encoder_data_*.pkl exposures-.../
+```
+
+This keeps:
+
+- raw exposures
+- encoder measurements
+- processed outputs
+
+all grouped together.
+
+---
+
+# Step 4: Process Raw Exposures
+
+Convert `.bin` files into FITS and preview images:
+
+```bash
+python3 readout/process-exposures-batch.py exposures-...
+```
+
+This stage generates:
+
+- FITS files
+- color preview PNGs
+- green-channel PNGs
+
+Outputs are written into:
+
+```text
+processed/
+```
+
+---
+
+## Typical processed output structure
+
+```text
+processed/
+├── fits/
+├── color/
+└── green/
+```
+
+---
+
+# Step 5: Generate Plots
+
+Run:
+
+```bash
+python3 readout/create-plot.py \
+    exposures-... \
+    exposures-.../encoder_data_....pkl
+```
+
+This script:
+
+- loads processed FITS files
+- loads encoder measurements
+- matches timestamps
+- computes intensity metrics
+- converts counts to angle
+- generates plots
+
+---
+
+## Plot outputs
+
+Plots are written into:
+
+```text
+plots/
+```
+
+including:
+
+```text
+plots/
+├── one_pixel/
+├── ROI_sum/
+├── ROI_average/
+├── ROI_median/
+└── roi_overlays/ (optional)
+```
+
+---
+
+## Optional debug overlays
+
+ROI overlays can be enabled with:
+
+```bash
+python3 readout/create-plot.py \
+    --save-roi-overlays \
+    exposures-... \
+    exposures-.../encoder_data_....pkl
+```
+
+These overlays are useful for:
+
+- debugging ROI detection
+- verifying source tracking
+- validating background masking
+
+---
+
+# Step 6: Create GIF Animations (Optional)
+
+Generate animations from processed frames:
+
+```bash
+python3 readout/create-animation.py exposures-...
+```
+
+or from ROI overlays:
+
+```bash
+python3 readout/create-animation.py \
+    --input-dir exposures-.../plots/roi_overlays \
+    --output exposures-.../roi_tracking.gif
+```
+
+---
+
+# Manual Workflow Notes
+
+The manual workflow provides more control, but it also introduces more opportunities for mistakes.
+
+Common manual-operation issues include:
+
+- forgetting to move encoder data
+- stopping camera and encoder at different times
+- processing the wrong exposure directory
+- mismatched encoder/exposure datasets
+- interrupted acquisition leaving incomplete files
+
+For most scientific operation, the automated wrappers are strongly recommended.
+
+---
+
 # Processing Existing Data
 
 ## Process a single exposure directory
